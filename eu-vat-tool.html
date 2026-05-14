@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EU VAT ID Validator & Generator</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --bg-2: #1e293b;
+    --card: #1e293b;
+    --border: #334155;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #818cf8;
+    --success: #22c55e;
+    --error: #ef4444;
+    --warn: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px;
+  }
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  header h1 {
+    margin: 0 0 8px;
+    font-size: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  header p {
+    color: var(--muted);
+    margin: 0;
+  }
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--bg-2);
+    padding: 4px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    border: 1px solid var(--border);
+  }
+  .tab {
+    flex: 1;
+    padding: 12px;
+    text-align: center;
+    cursor: pointer;
+    border-radius: 8px;
+    font-weight: 600;
+    color: var(--muted);
+    transition: all .2s;
+    user-select: none;
+  }
+  .tab.active {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #0f172a;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.3);
+  }
+  .field {
+    margin-bottom: 16px;
+  }
+  label {
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+  }
+  select, input {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  select:focus, input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(56,189,248,.15);
+  }
+  .row {
+    display: flex;
+    gap: 12px;
+  }
+  .row > * { flex: 1; }
+  button {
+    padding: 12px 18px;
+    border-radius: 8px;
+    border: none;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #0f172a;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+    transition: transform .1s, box-shadow .2s;
+  }
+  button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(56,189,248,.3);
+  }
+  button:active { transform: translateY(0); }
+  button.secondary {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .result {
+    margin-top: 20px;
+    padding: 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    display: none;
+  }
+  .result.show { display: block; }
+  .result.success { border-color: var(--success); background: rgba(34,197,94,.08); }
+  .result.error { border-color: var(--error); background: rgba(239,68,68,.08); }
+  .result-title {
+    font-weight: 700;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .result.success .result-title { color: var(--success); }
+  .result.error .result-title { color: var(--error); }
+  .result-detail {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .vat-output {
+    font-family: 'SF Mono', Menlo, Consolas, monospace;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--accent);
+    padding: 14px;
+    background: var(--bg-2);
+    border-radius: 8px;
+    border: 1px dashed var(--border);
+    margin-top: 8px;
+    word-break: break-all;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .copy-btn {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    font-size: 12px;
+    border-radius: 6px;
+  }
+  .copy-btn:hover {
+    color: var(--accent);
+    box-shadow: none;
+  }
+  .info-box {
+    margin-top: 14px;
+    padding: 12px;
+    background: rgba(56,189,248,.06);
+    border: 1px solid rgba(56,189,248,.2);
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  .info-box code {
+    background: var(--bg);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: var(--accent);
+    font-size: 12px;
+  }
+  .footer {
+    text-align: center;
+    margin-top: 24px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .disclaimer {
+    background: rgba(245,158,11,.08);
+    border: 1px solid rgba(245,158,11,.3);
+    color: #fbbf24;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    margin-top: 14px;
+    line-height: 1.5;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🇪🇺 EU VAT ID Tool</h1>
+    <p>Validate or generate company VAT identification numbers for European countries</p>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="validate">✓ Validate</div>
+    <div class="tab" data-tab="generate">⚡ Generate</div>
+  </div>
+
+  <!-- VALIDATE TAB -->
+  <div class="card" id="tab-validate">
+    <div class="field">
+      <label for="v-country">Country</label>
+      <select id="v-country"></select>
+    </div>
+    <div class="field">
+      <label for="v-vat">VAT ID</label>
+      <input type="text" id="v-vat" placeholder="e.g. DE123456789" autocomplete="off" />
+    </div>
+    <div class="row">
+      <button id="v-btn">Validate VAT ID</button>
+      <button class="secondary" id="v-clear">Clear</button>
+    </div>
+    <div class="result" id="v-result"></div>
+    <div class="info-box" id="v-info"></div>
+  </div>
+
+  <!-- GENERATE TAB -->
+  <div class="card hidden" id="tab-generate">
+    <div class="field">
+      <label for="g-country">Country</label>
+      <select id="g-country"></select>
+    </div>
+    <div class="row">
+      <button id="g-btn">Generate Valid VAT ID</button>
+      <button class="secondary" id="g-multi">Generate 5</button>
+    </div>
+    <div class="result show" id="g-result" style="display:none;"></div>
+    <div class="info-box" id="g-info"></div>
+    <div class="disclaimer">
+      ⚠️ Generated VAT IDs are <strong>structurally and mathematically valid</strong> (correct checksum) but are <strong>NOT registered</strong> with any tax authority. Use them only for testing form validation, software development, or learning. Do not use them in real transactions or filings — that would be fraud.
+    </div>
+  </div>
+
+  <div class="footer">Built with ❤️ for testing — Single-file static tool, runs entirely in your browser</div>
+</div>
+
+<script>
+/* ====================== Helpers ====================== */
+function randDigit() { return Math.floor(Math.random() * 10); }
+function randDigits(n) { let s=''; for(let i=0;i<n;i++) s+=randDigit(); return s; }
+function randDigitsNoZero(n) { let s=String(1+Math.floor(Math.random()*9)); for(let i=1;i<n;i++) s+=randDigit(); return s; }
+function randLetter() { return String.fromCharCode(65 + Math.floor(Math.random()*26)); }
+function digitsOf(s) { return s.split('').map(Number); }
+
+/* Modulus helpers */
+function mod(n, m) { return ((n % m) + m) % m; }
+
+/* ====================== Country Registry ======================
+   Each entry has:
+     code, name, flag, prefix, format (human),
+     extract(input)  -> normalized string starting with prefix or null
+     validate(body)  -> { valid: bool, reason: string }
+     generate()      -> string (full VAT)
+*/
+const COUNTRIES = {
+
+  AT: {
+    name: 'Austria', flag: '🇦🇹', prefix: 'ATU',
+    format: 'ATU + 8 digits  (e.g. ATU12345675)',
+    validate(v) {
+      if (!/^ATU\d{8}$/.test(v)) return { valid:false, reason:'Format must be ATU followed by 8 digits.' };
+      const d = digitsOf(v.slice(3));
+      const s = (n)=> n>9 ? Math.floor(n/10)+n%10 : n;
+      const R = d[0] + s(2*d[1]) + d[2] + s(2*d[3]) + d[4] + s(2*d[5]) + d[6];
+      const check = (10 - ((R + 4) % 10)) % 10;
+      return check === d[7]
+        ? { valid:true, reason:'Checksum OK.' }
+        : { valid:false, reason:`Checksum failed (expected ${check}, got ${d[7]}).` };
+    },
+    generate() {
+      const d = randDigits(7).split('').map(Number);
+      const s = (n)=> n>9 ? Math.floor(n/10)+n%10 : n;
+      const R = d[0] + s(2*d[1]) + d[2] + s(2*d[3]) + d[4] + s(2*d[5]) + d[6];
+      const c = (10 - ((R + 4) % 10)) % 10;
+      return 'ATU' + d.join('') + c;
+    }
+  },
+
+  BE: {
+    name: 'Belgium', flag: '🇧🇪', prefix: 'BE',
+    format: 'BE + 10 digits, first digit 0 or 1  (e.g. BE0123456749)',
+    validate(v) {
+      if (!/^BE[01]\d{9}$/.test(v)) return { valid:false, reason:'Format: BE + 10 digits starting with 0 or 1.' };
+      const num = parseInt(v.slice(2,10),10);
+      const check = parseInt(v.slice(10),10);
+      return (97 - (num % 97)) === check
+        ? { valid:true, reason:'Modulo 97 check OK.' }
+        : { valid:false, reason:'Modulo 97 checksum failed.' };
+    },
+    generate() {
+      const base = (Math.random()<.5?'0':'1') + randDigits(7);
+      const num = parseInt(base,10);
+      const check = String(97 - (num % 97)).padStart(2,'0');
+      return 'BE' + base + check;
+    }
+  },
+
+  BG: {
+    name: 'Bulgaria', flag: '🇧🇬', prefix: 'BG',
+    format: 'BG + 9 or 10 digits  (e.g. BG123456789)',
+    validate(v) {
+      if (!/^BG\d{9,10}$/.test(v)) return { valid:false, reason:'Format: BG + 9 or 10 digits.' };
+      return { valid:true, reason:'Format OK (BG has multiple checksum schemes).' };
+    },
+    generate() { return 'BG' + randDigits(Math.random()<.5?9:10); }
+  },
+
+  HR: {
+    name: 'Croatia', flag: '🇭🇷', prefix: 'HR',
+    format: 'HR + 11 digits (MOD 11-10)  (e.g. HR12345678903)',
+    validate(v) {
+      if (!/^HR\d{11}$/.test(v)) return { valid:false, reason:'Format: HR + 11 digits.' };
+      const d = digitsOf(v.slice(2));
+      let p = 10;
+      for (let i=0;i<10;i++){
+        let s = (d[i] + p) % 10; if (s===0) s=10;
+        p = (2*s) % 11;
+      }
+      const c = (11 - p) % 10;
+      return c === d[10] ? { valid:true, reason:'MOD 11-10 OK.' } : { valid:false, reason:'MOD 11-10 checksum failed.' };
+    },
+    generate() {
+      const d = randDigits(10).split('').map(Number);
+      let p = 10;
+      for (let i=0;i<10;i++){
+        let s = (d[i] + p) % 10; if (s===0) s=10;
+        p = (2*s) % 11;
+      }
+      const c = (11 - p) % 10;
+      return 'HR' + d.join('') + c;
+    }
+  },
+
+  CY: {
+    name: 'Cyprus', flag: '🇨🇾', prefix: 'CY',
+    format: 'CY + 8 digits + 1 letter  (e.g. CY12345678X). First digit cannot be 12.',
+    validate(v) {
+      if (!/^CY\d{8}[A-Z]$/.test(v)) return { valid:false, reason:'Format: CY + 8 digits + uppercase letter.' };
+      if (v.slice(2,4) === '12') return { valid:false, reason:'First two digits cannot be 12.' };
+      const odd = {0:1,1:0,2:5,3:7,4:9,5:13,6:15,7:17,8:19,9:21};
+      const d = digitsOf(v.slice(2,10));
+      let sum = 0;
+      for (let i=0;i<8;i++){
+        if (i%2===0) sum += odd[d[i]];
+        else sum += d[i];
+      }
+      const expected = String.fromCharCode(65 + (sum % 26));
+      return expected === v[10] ? { valid:true, reason:'Checksum OK.' } : { valid:false, reason:`Expected check letter ${expected}.` };
+    },
+    generate() {
+      let first2;
+      do { first2 = randDigits(2); } while (first2 === '12');
+      const d = (first2 + randDigits(6)).split('').map(Number);
+      const odd = {0:1,1:0,2:5,3:7,4:9,5:13,6:15,7:17,8:19,9:21};
+      let sum = 0;
+      for (let i=0;i<8;i++){
+        if (i%2===0) sum += odd[d[i]];
+        else sum += d[i];
+      }
+      return 'CY' + d.join('') + String.fromCharCode(65 + (sum % 26));
+    }
+  },
+
+  CZ: {
+    name: 'Czech Republic', flag: '🇨🇿', prefix: 'CZ',
+    format: 'CZ + 8, 9, or 10 digits  (e.g. CZ12345679)',
+    validate(v) {
+      if (!/^CZ\d{8,10}$/.test(v)) return { valid:false, reason:'Format: CZ + 8/9/10 digits.' };
+      const body = v.slice(2);
+      if (body.length === 8) {
+        const d = digitsOf(body);
+        const w = [8,7,6,5,4,3,2];
+        let s = 0; for (let i=0;i<7;i++) s += d[i]*w[i];
+        let c = 11 - (s % 11); if (c===10) c=0; if (c===11) c=1;
+        return c === d[7] ? { valid:true, reason:'Checksum OK (legal entity).' } : { valid:false, reason:'Checksum failed.' };
+      }
+      return { valid:true, reason:'Format OK (individual/special).' };
+    },
+    generate() {
+      const d = randDigitsNoZero(1) + randDigits(6);
+      const arr = d.split('').map(Number);
+      const w = [8,7,6,5,4,3,2];
+      let s = 0; for (let i=0;i<7;i++) s += arr[i]*w[i];
+      let c = 11 - (s % 11); if (c===10) c=0; if (c===11) c=1;
+      return 'CZ' + d + c;
+    }
+  },
+
+  DK: {
+    name: 'Denmark', flag: '🇩🇰', prefix: 'DK',
+    format: 'DK + 8 digits, first digit not 0  (e.g. DK13585628)',
+    validate(v) {
+      if (!/^DK[1-9]\d{7}$/.test(v)) return { valid:false, reason:'Format: DK + 8 digits, first not 0.' };
+      const d = digitsOf(v.slice(2));
+      const w = [2,7,6,5,4,3,2,1];
+      let s = 0; for (let i=0;i<8;i++) s += d[i]*w[i];
+      return (s % 11) === 0 ? { valid:true, reason:'Mod-11 OK.' } : { valid:false, reason:'Mod-11 checksum failed.' };
+    },
+    generate() {
+      while (true) {
+        const d = (String(1+Math.floor(Math.random()*9)) + randDigits(6)).split('').map(Number);
+        const w = [2,7,6,5,4,3,2];
+        let s = 0; for (let i=0;i<7;i++) s += d[i]*w[i];
+        const last = (11 - (s % 11)) % 11;
+        if (last < 10) return 'DK' + d.join('') + last;
+      }
+    }
+  },
+
+  EE: {
+    name: 'Estonia', flag: '🇪🇪', prefix: 'EE',
+    format: 'EE + 9 digits  (e.g. EE100207415)',
+    validate(v) {
+      if (!/^EE\d{9}$/.test(v)) return { valid:false, reason:'Format: EE + 9 digits.' };
+      const d = digitsOf(v.slice(2));
+      const w = [3,7,1,3,7,1,3,7,1];
+      let s = 0; for (let i=0;i<9;i++) s += d[i]*w[i];
+      return (s % 10) === 0 ? { valid:true, reason:'Checksum OK.' } : { valid:false, reason:'Checksum failed.' };
+    },
+    generate() {
+      const d = randDigits(8).split('').map(Number);
+      const w = [3,7,1,3,7,1,3,7];
+      let s = 0; for (let i=0;i<8;i++) s += d[i]*w[i];
+      const c = (10 - (s % 10)) % 10;
+      return 'EE' + d.join('') + c;
+    }
+  },
+
+  FI: {
+    name: 'Finland', flag: '🇫🇮', prefix: 'FI',
+    format: 'FI + 8 digits  (e.g. FI09853608)',
+    validate(v) {
+      if (!/^FI\d{8}$/.test(v)) return { valid:false, reason:'Format: FI + 8 digits.' };
+      const d = digitsOf(v.slice(2));
+      const w = [7,9,10,5,8,4,2];
+      let s = 0; for (let i=0;i<7;i++) s += d[i]*w[i];
+      let c = 11 - (s % 11);
+      if (c === 10) return { valid:false, reason:'Checksum is 10 — invalid number space.' };
+      if (c === 11) c = 0;
+      return c === d[7] ? { valid:true, reason:'Mod-11 OK.' } : { valid:false, reason:'Mod-11 failed.' };
+    },
+    generate() {
+      while (true) {
+        const d = randDigits(7).split('').map(Number);
+        const w = [7,9,10,5,8,4,2];
+        let s = 0; for (let i=0;i<7;i++) s += d[i]*w[i];
+        let c = 11 - (s % 11);
+        if (c === 10) continue;
+        if (c === 11) c = 0;
+        return 'FI' + d.join('') + c;
+      }
+    }
+  },
+
+  FR: {
+    name: 'France', flag: '🇫🇷', prefix: 'FR',
+    format: 'FR + 2 alphanumerics + 9 digits (SIREN)  (e.g. FR40303265045)',
+    validate(v) {
+      if (!/^FR[A-Z0-9]{2}\d{9}$/.test(v)) return { valid:false, reason:'Format: FR + 2 alnum + 9 digits.' };
+      const key = v.slice(2,4);
+      const siren = v.slice(4);
+      // Numeric key path: key = (12 + 3*(SIREN mod 97)) mod 97
+      if (/^\d{2}$/.test(key)) {
+        const expected = String((12 + 3*(parseInt(siren,10) % 97)) % 97).padStart(2,'0');
+        if (expected !== key) return { valid:false, reason:`Expected key ${expected}.` };
+      }
+      // Validate SIREN with Luhn
+      const d = digitsOf(siren);
+      let s = 0;
+      for (let i=0;i<9;i++) {
+        let n = d[i];
+        if (i % 2 === 1) { n*=2; if (n>9) n-=9; }
+        s += n;
+      }
+      return (s % 10) === 0 ? { valid:true, reason:'Key + SIREN Luhn OK.' } : { valid:false, reason:'SIREN Luhn check failed.' };
+    },
+    generate() {
+      // generate Luhn-valid SIREN
+      const base = randDigits(8).split('').map(Number);
+      let s = 0;
+      for (let i=0;i<8;i++) {
+        let n = base[i];
+        if (i % 2 === 1) { n*=2; if (n>9) n-=9; }
+        s += n;
+      }
+      const last = (10 - (s % 10)) % 10;
+      const siren = base.join('') + last;
+      const key = String((12 + 3*(parseInt(siren,10) % 97)) % 97).padStart(2,'0');
+      return 'FR' + key + siren;
+    }
+  },
+
+  DE: {
+    name: 'Germany', flag: '🇩🇪', prefix: 'DE',
+    format: 'DE + 9 digits  (e.g. DE136695976)',
+    validate(v) {
+      if (!/^DE\d{9}$/.test(v)) return { valid:false, reason:'Format: DE + 9 digits.' };
+      const d = digitsOf(v.slice(2));
+      let p = 10;
+      for (let i=0;i<8;i++) {
+        let m = (d[i] + p) % 10; if (m===0) m=10;
+        p = (2*m) % 11;
+      }
+      const c = (11 - p) % 10;
+      return c === d[8] ? { valid:true, reason:'Mod-11/10 OK.' } : { valid:false, reason:'Checksum failed.' };
+    },
+    generate() {
+      const d = randDigits(8).split('').map(Number);
+      let p = 10;
+      for (let i=0;i<8;i++) {
+        let m = (d[i] + p) % 10; if (m===0) m=10;
+        p = (2*m) % 11;
+      }
+      const c = (11 - p) % 10;
+      return 'DE' + d.join('') + c;
+    }
+  },
+
+  GR: {
+    name: 'Greece', flag: '🇬🇷', prefix: 'EL',
+    format: 'EL + 9 digits  (e.g. EL094259216). Greece uses prefix EL in EU VAT.',
+    validate(v) {
+      if (!/^EL\d{9}$/.test(v)) return { valid:false, reason:'Format: EL + 9 digits.' };
+      const d = digitsOf(v.slice(2));
+      const w = [256,128,64,32,16,8,4,2];
+      let s = 0; for (let i=0;i<8;i++) s += d[i]*w[i];
+      const c = (s % 11) % 10;
+      return c === d[8] ? { valid:true, reason:'Checksum OK.' } : { valid:false, reason:'Checksum failed.' };
+    },
+    generate() {
+      const d = randDigits(8).split('').map(Number);
+      const w = [256,128,64,32,16,8,4,2];
+      let s = 0; for (let i=0;i<8;i++) s += d[i]*w[i];
+      const c = (s % 11) % 10;
+      return 'EL' + d.join('') + c;
+    }
+  },
+
+  HU: {
+    name: 'Hungary', flag: '🇭🇺', prefix: 'HU',
+    format: 'HU + 8 digits  (e.g. HU12892312)',
+    validate(v) {
+      if (!/^HU\d{8}$/.test(v)) return { valid:false, reason:'Format: HU + 8 digits.' };
+      const d = digitsOf(v.slice(2));
+      const w = [9,7,3,1,9,7,3];
+      let s = 0; for (let i=0;i<7;i++) s += d[i]*w[i];
+      const c = (10 - (s % 10)) % 10;
+      return c === d[7] ? { valid:true, reason:'Checksum OK.' } : { valid:false, reason:'Checksum failed.' };
+    },
+    generate() {
+      const d = randDigits(7).split('').map(Number);
+      const w = [9,7,3,1,9,7,3];
+      let s = 0; for (let i=0;i<7;i++) s += d[i]*w[i];
+      const c = (10 - (s % 10)) % 10;
+      return 'HU' + d.join('') + c;
+    }
+  },
+
+  IE: {
+    name: 'Ireland', flag: '🇮🇪', prefix: 'IE',
+    format: 'IE + 7 digits + 1 letter  OR  7 digits + 2 letters  (e.g. IE1234567T or IE1234567TW)',
+    validate(v) {
+      // We'll support modern format: 7 digits + 1 letter, or 7 digits + 2 letters
+      let m;
+      if ((m = /^IE(\d{7})([A-W])([A-I]?)$/.exec(v))) {
+        const digits = m[1], c = m[2], extra = m[3];
+        const full = (extra ? extra : '0') + digits + (extra ? '' : ''); // varies; we'll use simplified
+        // Use widely-cited algorithm:
+        // weights for digits: 8,7,6,5,4,3,2 ; if 9-letter format add (extra letter index * 9) mod 23 etc.
+        const W = [8,7,6,5,4,3,2];
+        let s = 0;
+        const d = digits.split('').map(Number);
+        for (let i=0;i<7;i++) s += d[i]*W[i];
+        if (extra) {
+          // Letter A=1..I=9 (positions 1-9). Use as multiplier of weight 9
+          const idx = 'ABCDEFGHI'.indexOf(extra) + 1;
+          if (idx < 1) return { valid:false, reason:'Invalid second letter (A-I only).' };
+          s += idx * 9;
+        }
+        const r = s % 23;
+        const expected = r === 0 ? 'W' : String.fromCharCode(64 + r);
+        return expected === c
+          ? { valid:true, reason:'Checksum OK.' }
+          : { valid:false, reason:`Expected check letter ${expected}.` };
+      }
+      return { valid:false, reason:'Format: IE + 7 digits + letter (and optional extra letter A-I).' };
+    },
+    generate() {
+      const d = randDigits(7).split('').map(Number);
+      const W = [8,7,6,5,4,3,2];
+      let s = 0; for (let i=0;i<7;i++) s += d[i]*W[i];
+      const r = s % 23;
+      const c = r === 0 ? 'W' : String.fromCharCode(64 + r);
+      return 'IE' + d.join('') + c;
+    }
+  },
+
+  IT: {
+    name: 'Italy', flag: '🇮🇹', prefix: 'IT',
+    format: 'IT + 11 digits  (e.g. IT00000010215)',
+    validate(v) {
+      if (!/^IT\d{11}$/.test(v)) return { valid:false, reason:'Format: IT + 11 digits.' };
+      const d = digitsOf(v.slice(2));
+      let s = 0;
+      for (let i=0;i<10;i++) {
+        if (i % 2 === 0) s += d[i];
+        else { let n = d[i]*2; if (n>9) n-=9; s += n; }
+      }
+      const c = (10 - (s % 10)) % 10;
+      return c === d[10] ? { valid:true, reason:'Luhn OK.' } : { valid:false, reason:'Luhn checksum failed.' };
+    },
+    generate() {
+      const d = randDigits(10).split('').map(Number);
+      let s = 0;
+      for (let i=0;i<10;i++) {
+        if (i % 2 === 0) s += d[i];
+        else { let n = d[i]*2; if (n>9) n-=9; s += n; }
+      }
+      const c = (10 - (s % 10)) % 10;
+      return 'IT' + d.join('') + c;
+    }
+  },
+
+  LV: {
+    name: 'Latvia', flag: '🇱🇻', prefix: 'LV',
+    format: 'LV + 11 digits. If first digit is 4-9, legal entity checksum applies.  (e.g. LV40003009497)',
+    validate(v) {
+      if (!/^LV\d{11}$/.test(v)) return { valid:false, reason:'Format: LV + 11 digits.' };
+      const d = digitsOf(v.slice(2));
+      if (d[0] >= 4) {
+        const w = [9,1,4,8,3,10,2,5,7,6];
+        let s = 0; for (let i=0;i<10;i++) s += d[i]*w[i];
+        const r = (s + 1) % 11;
+        let c;
+        if (r === 10) c = 0;
+        else if (r < 10) c = (11 - r) % 11;
+        if (c === d[10]) return { valid:true, reason:'Legal entity checksum OK.' };
+        return { valid:false, reason:'Legal entity checksum failed.' };
+      }
+      return { valid:true, reason:'Format OK (individual / personal code).' };
+    },
+    generate() {
+      const first = String(4 + Math.floor(Math.random()*6));
+      const d = (first + randDigits(9)).split('').map(Number);
+      const w = [9,1,4,8,3,10,2,5,7,6];
+      let s = 0; for (let i=0;i<10;i++) s += d[i]*w[i];
+      const r = (s + 1) % 11;
+      let c = r === 10 ? 0 : (11 - r) % 11;
+      return 'LV' + d.join('') + c;
+    }
+  },
+
+  LT: {
+    name: 'Lithuania', flag: '🇱🇹', prefix: 'LT',
+    format: 'LT + 9 digits (legal entity)  OR  12 digits (temporary).  (e.g. LT213179412)',
+    validate(v) {
+      if (!/^LT(\d{9}|\d{12})$/.test(v)) return { valid:false, reason:'Format: LT + 9 or 12 digits.' };
+      const body = v.slice(2);
+      const len = body.length;
+      const d = digitsOf(body);
+      if (len === 9 && d[7] !== 1) return { valid:false, reason:'9-digit form: 8th digit must be 1.' };
+      if (len === 12 && d[10] !== 1) return { valid:false, reason:'12-digit form: 11th digit must be 1.' };
+      // checksum: weights 1..9 (and continue 1..3 for 12)
+      const w1 = []; for (let i=0;i<len-1;i++) w1.push((i % 10) + 1);
+      let s = 0; for (let i=0;i<len-1;i++) s += d[i]*w1[i];
+      let c = s % 11;
+      if (c === 10) {
+        const w2 = []; for (let i=0;i<len-1;i++) w2.push(((i+2) % 10) + 1);
+        let s2 = 0; for (let i=0;i<len-1;i++) s2 += d[i]*w2[i];
+        c = s2 % 11;
+        if (c === 10) c = 0;
+      }
+      return c === d[len-1] ? { valid:true, reason:'Checksum OK.' } : { valid:false, reason:'Checksum failed.' };
+    },
+    generate() {
+      while (true) {
+        const len = 9;
+        let body = randDigits(7) + '1';
+        const d = body.split('').map(Number);
+        const w1 = [1,2,3,4,5,6,7,8];
+        let s = 0; for (let i=0;i<8;i++) s += d[i]*w1[i];
+        let c = s % 11;
+        if (c === 10) {
+          const w2 = [3,4,5,6,7,8,9,1];
+          let s2 = 0; for (let i=0;i<8;i++) s2 += d[i]*w2[i];
+          c = s2 % 11; if (c === 10) c = 0;
+        }
+        return 'LT' + body + c;
+      }
+    }
+  },
+
+  LU: {
+    name: 'Luxembourg', flag: '🇱🇺', prefix: 'LU',
+    format: 'LU + 8 digits  (e.g. LU15027442)',
+    validate(v) {
+      if (!/^LU\d{8}$/.test(v)) return { valid:false, reason:'Format: LU + 8 digits.' };
+      const num = parseInt(v.slice(2,8),10);
+      const check = parseInt(v.slice(8),10);
+      return (num % 89) === check ? { valid:true, reason:'Mod-89 OK.' } : { valid:false, reason:'Mod-89 failed.' };
+    },
+    generate() {
+      const num = parseInt(randDigits(6),10);
+      const check = String(num % 89).padStart(2,'0');
+      return 'LU' + String(num).padStart(6,'0') + check;
+    }
+  },
+
+  MT: {
+    name: 'Malta', flag: '🇲🇹', prefix: 'MT',
+    format: 'MT + 8 digits  (e.g. MT12345634)',
+    validate(v) {
+      if (!/^MT\d{8}$/.test(v)) return { valid:false, reason:'Format: MT + 8 digits.' };
+      const d = digitsOf(v.slice(2));
+      const w = [3,4,6,7,8,9];
+      let s = 0; for (let i=0;i<6;i++) s += d[i]*w[i];
+      const c = 37 - (s % 37);
+      const check = parseInt(v.slice(8),10);
+      return c === check ? { valid:true, reason:'Mod-37 OK.' } : { valid:false, reason:'Mod-37 failed.' };
+    },
+    generate() {
+      while (true) {
+        const d = randDigits(6).split('').map(Number);
+        const w = [3,4,6,7,8,9];
+        let s = 0; for (let i=0;i<6;i++) s += d[i]*w[i];
+        const c = 37 - (s % 37);
+        if (c <= 99) return 'MT' + d.join('') + String(c).padStart(2,'0');
+      }
+    }
+  },
+
+  NL: {
+    name: 'Netherlands', flag: '🇳🇱', prefix: 'NL',
+    format: 'NL + 9 digits + B + 2 digits  (e.g. NL123456782B01). Note: post-2020 IDs are random.',
+    validate(v) {
+      if (!/^NL\d{9}B\d{2}$/.test(v)) return { valid:false, reason:'Format: NL + 9 digits + B + 2 digits.' };
+      // legacy mod-11
+      const d = digitsOf(v.slice(2,11));
+      const w = [9,8,7,6,5,4,3,2];
+      let s = 0; for (let i=0;i<8;i++) s += d[i]*w[i];
+      const c = s % 11;
+      if (c < 10 && c === d[8]) return { valid:true, reason:'Legacy mod-11 OK.' };
+      return { valid:true, reason:'Format OK (post-2020 IDs are random and not checksum-verifiable client-side).' };
+    },
+    generate() {
+      // Generate legacy-checksum-valid form
+      while (true) {
+        const d = randDigits(8).split('').map(Number);
+        const w = [9,8,7,6,5,4,3,2];
+        let s = 0; for (let i=0;i<8;i++) s += d[i]*w[i];
+        const c = s % 11;
+        if (c < 10) {
+          const sub = String(1 + Math.floor(Math.random()*99)).padStart(2,'0');
+          return 'NL' + d.join('') + c + 'B' + sub;
+        }
+      }
+    }
+  },
+
+  NO: {
+    name: 'Norway', flag: '🇳🇴', prefix: 'NO',
+    format: 'NO + 9 digits + MVA  (e.g. NO974760673MVA)',
+    validate(v) {
+      if (!/^NO\d{9}MVA$/.test(v)) return { valid:false, reason:'Format: NO + 9 digits + MVA.' };
+      const d = digitsOf(v.slice(2,11));
+      const w = [3,2,7,6,5,4,3,2];
+      let s = 0; for (let i=0;i<8;i++) s += d[i]*w[i];
+      let c = 11 - (s % 11);
+      if (c === 11) c = 0;
+      if (c === 10) return { valid:false, reason:'Checksum is 10 — invalid number space.' };
+      return c === d[8] ? { valid:true, reason:'Mod-11 OK.' } : { valid:false, reason:'Mod-11 failed.' };
+    },
+    generate() {
+      while (true) {
+        const d = randDigits(8).split('').map(Number);
+        const w = [3,2,7,6,5,4,3,2];
+        let s = 0; for (let i=0;i<8;i++) s += d[i]*w[i];
+        let c = 11 - (s % 11);
+        if (c === 11) c = 0;
+        if (c === 10) continue;
+        return 'NO' + d.join('') + c + 'MVA';
+      }
+    }
+  },
+
+  PL: {
+    name: 'Poland', flag: '🇵🇱', prefix: 'PL',
+    format: 'PL + 10 digits  (e.g. PL5260001246)',
+    validate(v) {
+      if (!/^PL\d{10}$/.test(v)) return { valid:false, reason:'Format: PL + 10 digits.' };
+      const d = digitsOf(v.slice(2));
+      const w = [6,5,7,2,3,4,5,6,7];
+      let s = 0; for (let i=0;i<9;i++) s += d[i]*w[i];
+      const c = s % 11;
+      if (c === 10) return { valid:false, reason:'Checksum is 10 — invalid number space.' };
+      return c === d[9] ? { valid:true, reason:'Checksum OK.' } : { valid:false, reason:'Checksum failed.' };
+    },
+    generate() {
+      while (true) {
+        const d = randDigits(9).split('').map(Number);
+        const w = [6,5,7,2,3,4,5,6,7];
+        let s = 0; for (let i=0;i<9;i++) s += d[i]*w[i];
+        const c = s % 11;
+        if (c === 10) continue;
+        return 'PL' + d.join('') + c;
+      }
+    }
+  },
+
+  PT: {
+    name: 'Portugal', flag: '🇵🇹', prefix: 'PT',
+    format: 'PT + 9 digits  (e.g. PT502757191)',
+    validate(v) {
+      if (!/^PT\d{9}$/.test(v)) return { valid:false, reason:'Format: PT + 9 digits.' };
+      const d = digitsOf(v.slice(2));
+      const w = [9,8,7,6,5,4,3,2];
+      let s = 0; for (let i=0;i<8;i++) s += d[i]*w[i];
+      let c = 11 - (s % 11);
+      if (c >= 10) c = 0;
+      return c === d[8] ? { valid:true, reason:'Mod-11 OK.' } : { valid:false, reason:'Mod-11 failed.' };
+    },
+    generate() {
+      const d = randDigits(8).split('').map(Number);
+      const w = [9,8,7,6,5,4,3,2];
+      let s = 0; for (let i=0;i<8;i++) s += d[i]*w[i];
+      let c = 11 - (s % 11);
+      if (c >= 10) c = 0;
+      return 'PT' + d.join('') + c;
+    }
+  },
+
+  RO: {
+    name: 'Romania', flag: '🇷🇴', prefix: 'RO',
+    format: 'RO + 2 to 10 digits, no leading zero  (e.g. RO1234567897)',
+    validate(v) {
+      if (!/^RO[1-9]\d{1,9}$/.test(v)) return { valid:false, reason:'Format: RO + 2-10 digits, no leading zero.' };
+      const body = v.slice(2);
+      const d = digitsOf(body);
+      const fullW = [7,5,3,2,1,7,5,3,2];
+      const w = fullW.slice(10 - body.length);
+      let s = 0; for (let i=0;i<body.length-1;i++) s += d[i]*w[i];
+      const c = (10 * s) % 11 % 10;
+      return c === d[body.length-1] ? { valid:true, reason:'Checksum OK.' } : { valid:false, reason:'Checksum failed.' };
+    },
+    generate() {
+      // generate 9-digit body + 1 check (10 total, common for legal entities)
+      const len = 10;
+      const body = randDigitsNoZero(1) + randDigits(len - 2);
+      const d = body.split('').map(Number);
+      const fullW = [7,5,3,2,1,7,5,3,2];
+      const w = fullW.slice(10 - len);
+      let s = 0; for (let i=0;i<len-1;i++) s += d[i]*w[i];
+      const c = (10 * s) % 11 % 10;
+      return 'RO' + body + c;
+    }
+  },
+
+  SK: {
+    name: 'Slovakia', flag: '🇸🇰', prefix: 'SK',
+    format: 'SK + 10 digits, divisible by 11  (e.g. SK2022749619)',
+    validate(v) {
+      if (!/^SK\d{10}$/.test(v)) return { valid:false, reason:'Format: SK + 10 digits.' };
+      const num = BigInt(v.slice(2));
+      return (num % 11n === 0n) ? { valid:true, reason:'Divisible by 11.' } : { valid:false, reason:'Not divisible by 11.' };
+    },
+    generate() {
+      // generate a 10-digit number divisible by 11 with no leading zero
+      const min = 1000000000n, max = 9999999999n;
+      const range = max - min + 1n;
+      // pick random
+      const r = BigInt(Math.floor(Math.random() * Number(range / 11n))) * 11n + (min - (min % 11n));
+      let n = r >= min ? r : r + 11n;
+      if (n > max) n = max - (max % 11n);
+      return 'SK' + n.toString();
+    }
+  },
+
+  SI: {
+    name: 'Slovenia', flag: '🇸🇮', prefix: 'SI',
+    format: 'SI + 8 digits, first not 0  (e.g. SI12345679)',
+    validate(v) {
+      if (!/^SI[1-9]\d{7}$/.test(v)) return { valid:false, reason:'Format: SI + 8 digits, first not 0.' };
+      const d = digitsOf(v.slice(2));
+      const w = [8,7,6,5,4,3,2];
+      let s = 0; for (let i=0;i<7;i++) s += d[i]*w[i];
+      let c = 11 - (s % 11);
+      if (c === 10) c = 0;
+      if (c === 11) return { valid:false, reason:'Checksum is 11 — invalid.' };
+      return c === d[7] ? { valid:true, reason:'Mod-11 OK.' } : { valid:false, reason:'Mod-11 failed.' };
+    },
+    generate() {
+      while (true) {
+        const d = (String(1+Math.floor(Math.random()*9)) + randDigits(6)).split('').map(Number);
+        const w = [8,7,6,5,4,3,2];
+        let s = 0; for (let i=0;i<7;i++) s += d[i]*w[i];
+        let c = 11 - (s % 11);
+        if (c === 11) continue;
+        if (c === 10) c = 0;
+        return 'SI' + d.join('') + c;
+      }
+    }
+  },
+
+  ES: {
+    name: 'Spain', flag: '🇪🇸', prefix: 'ES',
+    format: 'ES + (letter|digit) + 7 digits + (letter|digit). Multiple sub-formats (NIF/CIF/NIE).  (e.g. ESA13585625)',
+    validate(v) {
+      if (!/^ES[A-Z0-9]\d{7}[A-Z0-9]$/.test(v)) return { valid:false, reason:'Format: ES + alnum + 7 digits + alnum.' };
+      const body = v.slice(2);
+      const first = body[0];
+      const middle = body.slice(1,8);
+      const last = body[8];
+
+      // CIF (legal entity): letter + 7 digits + control (letter or digit)
+      if (/[A-HJ-NP-SUVW]/.test(first)) {
+        const d = middle.split('').map(Number);
+        let evenSum = 0, oddSum = 0;
+        for (let i=0;i<7;i++) {
+          if (i % 2 === 0) {
+            // odd positions (1,3,5,7) -> doubled
+            let n = d[i]*2; if (n>9) n = Math.floor(n/10) + n%10;
+            oddSum += n;
+          } else {
+            evenSum += d[i];
+          }
+        }
+        const total = (10 - ((evenSum + oddSum) % 10)) % 10;
+        const letterControl = 'JABCDEFGHI'[total];
+        const requiresLetter = 'KPQRSNW'.includes(first);
+        const requiresDigit = 'ABEH'.includes(first);
+        if (requiresLetter) {
+          return last === letterControl ? { valid:true, reason:'CIF (letter control) OK.' } : { valid:false, reason:`Expected control ${letterControl}.` };
+        }
+        if (requiresDigit) {
+          return last === String(total) ? { valid:true, reason:'CIF (digit control) OK.' } : { valid:false, reason:`Expected control ${total}.` };
+        }
+        // Either accepted
+        return (last === String(total) || last === letterControl)
+          ? { valid:true, reason:'CIF OK.' }
+          : { valid:false, reason:'CIF control mismatch.' };
+      }
+
+      // NIF (individual): 8 digits + letter
+      if (/\d/.test(first)) {
+        const num = parseInt(first + middle, 10);
+        const letters = 'TRWAGMYFPDXBNJZSQVHLCKE';
+        const expected = letters[num % 23];
+        return last === expected ? { valid:true, reason:'NIF letter OK.' } : { valid:false, reason:`Expected NIF letter ${expected}.` };
+      }
+
+      // NIE: starts with X, Y, Z + 7 digits + letter
+      if ('XYZ'.includes(first)) {
+        const map = { 'X':'0','Y':'1','Z':'2' };
+        const num = parseInt(map[first] + middle, 10);
+        const letters = 'TRWAGMYFPDXBNJZSQVHLCKE';
+        const expected = letters[num % 23];
+        return last === expected ? { valid:true, reason:'NIE letter OK.' } : { valid:false, reason:`Expected NIE letter ${expected}.` };
+      }
+
+      return { valid:false, reason:'Unknown ES sub-format.' };
+    },
+    generate() {
+      // Generate a CIF: A (legal company) + 7 digits + digit control
+      const first = 'A';
+      const digits = randDigits(7).split('').map(Number);
+      let evenSum = 0, oddSum = 0;
+      for (let i=0;i<7;i++) {
+        if (i % 2 === 0) {
+          let n = digits[i]*2; if (n>9) n = Math.floor(n/10) + n%10;
+          oddSum += n;
+        } else evenSum += digits[i];
+      }
+      const total = (10 - ((evenSum + oddSum) % 10)) % 10;
+      return 'ES' + first + digits.join('') + total;
+    }
+  },
+
+  SE: {
+    name: 'Sweden', flag: '🇸🇪', prefix: 'SE',
+    format: 'SE + 12 digits, last 2 = 01, Luhn on first 10  (e.g. SE556188840401)',
+    validate(v) {
+      if (!/^SE\d{10}01$/.test(v)) return { valid:false, reason:'Format: SE + 10 digits + 01.' };
+      const d = digitsOf(v.slice(2,12));
+      let s = 0;
+      for (let i=0;i<10;i++) {
+        let n = d[i];
+        if (i % 2 === 0) { n*=2; if (n>9) n-=9; }
+        s += n;
+      }
+      return (s % 10) === 0 ? { valid:true, reason:'Luhn OK.' } : { valid:false, reason:'Luhn failed.' };
+    },
+    generate() {
+      const base = randDigits(9).split('').map(Number);
+      let s = 0;
+      for (let i=0;i<9;i++) {
+        let n = base[i];
+        if (i % 2 === 0) { n*=2; if (n>9) n-=9; }
+        s += n;
+      }
+      const last = (10 - (s % 10)) % 10;
+      return 'SE' + base.join('') + last + '01';
+    }
+  }
+
+};
+
+/* ====================== UI Wiring ====================== */
+const ORDER = ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','NO','PL','PT','RO','SK','SI','ES','SE'];
+
+function populateSelect(sel) {
+  sel.innerHTML = '';
+  ORDER.forEach(code => {
+    const c = COUNTRIES[code];
+    const opt = document.createElement('option');
+    opt.value = code;
+    opt.textContent = `${c.flag}  ${code} — ${c.name}`;
+    sel.appendChild(opt);
+  });
+}
+
+const vCountry = document.getElementById('v-country');
+const gCountry = document.getElementById('g-country');
+populateSelect(vCountry);
+populateSelect(gCountry);
+vCountry.value = 'DE';
+gCountry.value = 'DE';
+
+/* Tabs */
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    const which = t.dataset.tab;
+    document.getElementById('tab-validate').classList.toggle('hidden', which !== 'validate');
+    document.getElementById('tab-generate').classList.toggle('hidden', which !== 'generate');
+  });
+});
+
+/* Info text */
+function refreshInfo() {
+  const vC = COUNTRIES[vCountry.value];
+  const gC = COUNTRIES[gCountry.value];
+  document.getElementById('v-info').innerHTML =
+    `<strong>${vC.flag} ${vC.name}</strong> — Format: <code>${vC.format}</code>`;
+  document.getElementById('g-info').innerHTML =
+    `<strong>${gC.flag} ${gC.name}</strong> — Format: <code>${gC.format}</code>`;
+}
+vCountry.addEventListener('change', refreshInfo);
+gCountry.addEventListener('change', refreshInfo);
+refreshInfo();
+
+/* Normalize input */
+function normalizeInput(raw, code) {
+  let v = raw.toUpperCase().replace(/[\s\-\.\/]/g,'');
+  // If user didn't type the prefix, prepend (handle Greece->EL)
+  const prefix = COUNTRIES[code].prefix;
+  if (!v.startsWith(prefix)) {
+    // Allow GR prefix even though VAT uses EL
+    if (code === 'GR' && v.startsWith('GR')) v = 'EL' + v.slice(2);
+    else if (!/^[A-Z]{2}/.test(v)) v = prefix + v;
+  }
+  return v;
+}
+
+/* Validate handler */
+document.getElementById('v-btn').addEventListener('click', () => {
+  const code = vCountry.value;
+  const raw = document.getElementById('v-vat').value.trim();
+  const box = document.getElementById('v-result');
+  if (!raw) {
+    box.className = 'result show error';
+    box.innerHTML = `<div class="result-title">⚠️ Empty input</div><div class="result-detail">Please enter a VAT ID to validate.</div>`;
+    return;
+  }
+  const v = normalizeInput(raw, code);
+  const r = COUNTRIES[code].validate(v);
+  box.className = 'result show ' + (r.valid ? 'success' : 'error');
+  box.innerHTML = r.valid
+    ? `<div class="result-title">✓ Valid</div><div class="result-detail"><strong>${v}</strong><br>${r.reason}</div>`
+    : `<div class="result-title">✗ Invalid</div><div class="result-detail"><strong>${v}</strong><br>${r.reason}</div>`;
+});
+
+document.getElementById('v-clear').addEventListener('click', () => {
+  document.getElementById('v-vat').value = '';
+  document.getElementById('v-result').className = 'result';
+});
+
+/* Generate handler */
+function renderGenerated(list) {
+  const box = document.getElementById('g-result');
+  box.className = 'result show success';
+  box.style.display = 'block';
+  const items = list.map(v => `
+    <div class="vat-output">
+      <span>${v}</span>
+      <button class="copy-btn" data-v="${v}">Copy</button>
+    </div>
+  `).join('');
+  box.innerHTML = `<div class="result-title">✓ Generated ${list.length === 1 ? 'VAT ID' : list.length + ' VAT IDs'}</div>${items}`;
+  box.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      navigator.clipboard.writeText(btn.dataset.v);
+      const old = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = old, 1200);
+    });
+  });
+}
+
+document.getElementById('g-btn').addEventListener('click', () => {
+  const code = gCountry.value;
+  renderGenerated([COUNTRIES[code].generate()]);
+});
+document.getElementById('g-multi').addEventListener('click', () => {
+  const code = gCountry.value;
+  const out = [];
+  for (let i=0;i<5;i++) out.push(COUNTRIES[code].generate());
+  renderGenerated(out);
+});
+
+/* Enter to validate */
+document.getElementById('v-vat').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') document.getElementById('v-btn').click();
+});
+</script>
+</body>
+</html>
